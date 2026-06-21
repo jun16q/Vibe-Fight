@@ -252,24 +252,54 @@ class GameState {
     } else if (kPressed) {
       p.state = 'attacking';
 
-      if (p.charType === 'mage' && !p.inputs.w && !p.inputs.s) {
-        // Mage shoots projectile on neutral K and side K
-        p.stateTimer = 25;
-        this.projectiles.push({
-          ownerId: p.id,
-          x: p.x + (p.facingRight ? 40 : -20),
-          y: p.y + 10,
-          width: 20,
-          height: 20,
-          vx: p.facingRight ? 15 : -15,
-          vy: 0,
-          life: 60,
-          damage: 8,
-          baseKnockback: 6,
-          knockbackScaling: 0.15,
-          angle: p.facingRight ? -Math.PI / 6 : -5 * Math.PI / 6
-        });
-        return;
+      if (p.charType === 'mage') {
+        if (p.inputs.a || p.inputs.d) {
+          // Mage Side-K: Triple Shot (Shotgun)
+          p.stateTimer = 35; // 較長的硬直
+          
+          // 發射三發火球 (平飛、微上、微下)
+          const angles = [0, -Math.PI / 8, Math.PI / 8];
+          const speed = 12;
+          
+          for (let ang of angles) {
+             let finalAngle = p.facingRight ? ang : Math.PI - ang;
+             this.projectiles.push({
+               ownerId: p.id,
+               x: p.x + (p.facingRight ? 40 : -20),
+               y: p.y + 10,
+               width: 15,
+               height: 15,
+               vx: Math.cos(finalAngle) * speed,
+               vy: Math.sin(finalAngle) * speed,
+               life: 40,
+               damage: 5,
+               baseKnockback: 4,
+               knockbackScaling: 0.1,
+               angle: finalAngle
+             });
+          }
+          // 施放散彈的後座力 (Kickback)
+          p.vx = p.facingRight ? -8 : 8;
+          return;
+        } else if (!p.inputs.w && !p.inputs.s) {
+          // Mage Neutral-K: Standard Fireball
+          p.stateTimer = 25;
+          this.projectiles.push({
+            ownerId: p.id,
+            x: p.x + (p.facingRight ? 40 : -20),
+            y: p.y + 10,
+            width: 20,
+            height: 20,
+            vx: p.facingRight ? 15 : -15,
+            vy: 0,
+            life: 60,
+            damage: 8,
+            baseKnockback: 6,
+            knockbackScaling: 0.15,
+            angle: p.facingRight ? -Math.PI / 6 : -5 * Math.PI / 6
+          });
+          return;
+        }
       }
 
       if (p.inputs.w) {
