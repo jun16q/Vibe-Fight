@@ -19,8 +19,8 @@ class GameState {
     this.playerCount = 0;
   }
 
-  addPlayer(id) {
-    const color = this.colors[this.playerCount % this.colors.length];
+  addPlayer(id, charType) {
+    const color = charType === 'mage' ? '#4444ff' : '#ff4444';
     this.playerCount++;
     
     this.players[id] = {
@@ -41,6 +41,7 @@ class GameState {
       stateTimer: 0,
       inputs: { w: false, a: false, s: false, d: false, j: false, k: false },
       prevInputs: { w: false, a: false, s: false, d: false, j: false, k: false },
+      charType: charType || 'assassin',
       lastAttack: 0,
       activeHitbox: null // { offsetX, offsetY, width, height, damage, knockback, duration }
     };
@@ -96,7 +97,7 @@ class GameState {
 
       // Input handling if not in hitstun
       if (p.state !== 'hitstun') {
-        const moveSpeed = 2.0; // 加快走路速度
+        const moveSpeed = p.charType === 'assassin' ? 2.5 : 1.5;
 
         // Movement
         if (p.inputs.a) {
@@ -144,7 +145,7 @@ class GameState {
       }
       
       if (p.state !== 'hitstun') {
-         const currentMaxSpeed = 9; // 調整最高速度
+         const currentMaxSpeed = p.charType === 'assassin' ? 10 : 6;
          if (p.vx > currentMaxSpeed) p.vx = currentMaxSpeed;
          if (p.vx < -currentMaxSpeed) p.vx = -currentMaxSpeed;
       }
@@ -180,6 +181,33 @@ class GameState {
       // Sync prevInputs
       p.prevInputs = { ...p.inputs };
     }
+
+    // Update projectiles
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      let proj = this.projectiles[i];
+      proj.x += proj.vx;
+      proj.y += proj.vy;
+      proj.life--;
+
+      if (proj.life <= 0) {
+        this.projectiles.splice(i, 1);
+        continue;
+      }
+
+      // Check collision with players
+      for (let id in this.players) {
+        if (id === proj.ownerId) continue;
+        let target = this.players[id];
+        if (target.state !== 'hitstun' && 
+            proj.x < target.x + target.width && proj.x + proj.width > target.x &&
+            proj.y < target.y + target.height && proj.y + proj.height > target.y) {
+          
+          this.applyHit(target, {facingRight: proj.vx > 0}, proj);
+          this.projectiles.splice(i, 1);
+          break;
+        }
+      }
+    }
   }
 
   handleAttacks(p) {
@@ -193,7 +221,7 @@ class GameState {
 
       if (p.inputs.w) {
         // Up-J (Up Attack)
-        p.stateTimer = 20;
+        p.stateTimer = p.charType === 'assassin' ? 12 : 20;
         p.activeHitbox = {
           offsetX: 0,
           offsetY: -40,
@@ -202,27 +230,48 @@ class GameState {
           damage: 7,
           baseKnockback: 7,
           knockbackScaling: 0.15,
-          angle: -Math.PI / 2, // Straight up
-          duration: 12
+          angle: -Math.PI / 2,
+          duration: p.charType === 'assassin' ? 6 : 12
         };
       } else {
         // Standard Attack (Jab)
-        p.stateTimer = 15;
+        const hitboxWidth = p.charType === 'assassin' ? 20 : 40;
+        p.stateTimer = p.charType === 'assassin' ? 10 : 15;
         p.activeHitbox = {
-          offsetX: p.facingRight ? 40 : -40,
+          offsetX: p.facingRight ? 40 : -hitboxWidth,
           offsetY: 10,
-          width: 40,
+          width: hitboxWidth,
           height: 20,
           damage: 5,
           baseKnockback: 5,
           knockbackScaling: 0.1,
-          angle: -Math.PI / 4, // 45 degrees up
-          duration: 10
+          angle: -Math.PI / 4,
+          duration: p.charType === 'assassin' ? 5 : 10
         };
       }
     } else if (kPressed) {
       p.state = 'attacking';
       
+      if (p.charType === 'mage' && !p.inputs.w && !p.inputs.s) {
+        // Mage shoots projectile on neutral K and side K
+        p.stateTimer = 25;
+        this.projectiles.push({
+          ownerId: p.id,
+          x: p.x + (p.facingRight ? 40 : -20),
+          y: p.y + 10,
+          width: 20,
+          height: 20,
+          vx: p.facingRight ? 15 : -15,
+          vy: 0,
+          life: 60,
+          damage: 8,
+          baseKnockback: 6,
+          knockbackScaling: 0.15,
+          angle: p.facingRight ? -Math.PI / 6 : -5 * Math.PI / 6
+        });
+        return;
+      }
+
       if (p.inputs.w) {
         // Up-K: Recovery
         p.vy = -20;
@@ -230,7 +279,7 @@ class GameState {
         p.activeHitbox = {
           offsetX: 0,
           offsetY: -30,
-          width: 50,
+          width: 40, // 寬度與角色一致
           height: 60,
           damage: 8,
           baseKnockback: 8,
@@ -243,7 +292,7 @@ class GameState {
         p.vx = p.facingRight ? 15 : -15;
         p.stateTimer = 25;
         p.activeHitbox = {
-          offsetX: p.facingRight ? 30 : -30,
+          offsetX: p.facingRight ? 30 : -40, // 對稱的左偏移
           offsetY: 0,
           width: 50,
           height: 40,
@@ -346,7 +395,8 @@ class GameState {
   getState() {
     return {
       players: this.players,
-      platforms: this.platforms
+      platforms: this.platforms,
+      projectiles: this.projectiles
     };
   }
 }

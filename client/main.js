@@ -3,6 +3,8 @@ import { io } from 'socket.io-client';
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const uiLayer = document.getElementById('ui-layer');
+const charSelectUI = document.getElementById('character-select');
+const gameContainer = document.getElementById('game-container');
 
 // For local testing, we assume the server is running on localhost:3000
 // When deploying, this should point to your server URL.
@@ -10,6 +12,18 @@ const socket = io('http://localhost:3000');
 
 let gameState = null;
 let myId = null;
+let inGame = false;
+
+document.querySelectorAll('.char-card').forEach(card => {
+  card.addEventListener('click', () => {
+    const character = card.getAttribute('data-char');
+    socket.emit('joinGame', { character });
+    
+    charSelectUI.style.display = 'none';
+    gameContainer.style.display = 'block';
+    inGame = true;
+  });
+});
 
 // Input state
 const inputs = {
@@ -23,6 +37,7 @@ const inputs = {
 
 // Keyboard listeners
 window.addEventListener('keydown', (e) => {
+  if (!inGame) return;
   const key = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'j', 'k'].includes(key)) {
     inputs[key] = true;
@@ -31,6 +46,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('keyup', (e) => {
+  if (!inGame) return;
   const key = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'j', 'k'].includes(key)) {
     inputs[key] = false;
@@ -126,8 +142,24 @@ function render() {
     ctx.fillStyle = 'white';
     ctx.font = '12px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText(p.id === myId ? 'P1' : 'P2', p.x + p.width/2, p.y - 10);
+    ctx.fillText(p.charType === 'mage' ? 'Mage' : 'Assassin', p.x + p.width/2, p.y - 10);
   });
+
+  // Draw projectiles
+  if (gameState.projectiles) {
+    gameState.projectiles.forEach(proj => {
+      ctx.fillStyle = '#ffaa00'; // Fireball color
+      ctx.beginPath();
+      ctx.arc(proj.x + proj.width/2, proj.y + proj.height/2, proj.width/2, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Trail effect for projectile
+      ctx.fillStyle = 'rgba(255, 50, 0, 0.5)';
+      ctx.beginPath();
+      ctx.arc(proj.x + proj.width/2 - proj.vx * 0.5, proj.y + proj.height/2, proj.width/2 * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
 
   requestAnimationFrame(render);
 }

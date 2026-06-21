@@ -20,11 +20,12 @@ const gameState = new GameState();
 io.on('connection', (socket) => {
   console.log('Player connected:', socket.id);
   
-  // 建立新玩家
-  gameState.addPlayer(socket.id);
-  
-  // 廣播給其他玩家
-  socket.broadcast.emit('playerJoined', socket.id);
+  socket.on('joinGame', (data) => {
+    // 建立新玩家，傳入職業選擇
+    gameState.addPlayer(socket.id, data.character);
+    // 廣播給其他玩家
+    socket.broadcast.emit('playerJoined', socket.id);
+  });
 
   socket.on('input', (inputs) => {
     gameState.setPlayerInput(socket.id, inputs);
