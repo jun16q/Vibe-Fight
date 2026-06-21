@@ -9,8 +9,14 @@ const app = express();
 app.use(cors());
 
 // 提供靜態檔案 (Vue/Vite 編譯後的前端)
-app.use(express.static(path.join(__dirname, '../client/dist')));
+const distPath = path.join(__dirname, '../client/dist');
+console.log('Serving static files from:', distPath);
+app.use(express.static(distPath));
 
+// 捕捉所有未匹配的路由，回傳 index.html (SPA Fallback)
+app.get('*', (req, res) => {
+  res.sendFile(path.join(distPath, 'index.html'));
+});
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
