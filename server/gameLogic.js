@@ -35,8 +35,8 @@ class GameState {
       isGrounded: false,
       state: 'idle', // idle, hitstun, attacking
       stateTimer: 0,
-      inputs: { w: false, a: false, s: false, d: false, j: false, k: false },
-      prevInputs: { w: false, a: false, s: false, d: false, j: false, k: false },
+      inputs: { w: false, a: false, s: false, d: false, j: false, k: false, dash: false },
+      prevInputs: { w: false, a: false, s: false, d: false, j: false, k: false, dash: false },
       lastAttack: 0,
       activeHitbox: null // { offsetX, offsetY, width, height, damage, knockback, duration }
     };
@@ -57,8 +57,6 @@ class GameState {
     // Physics constants
     const gravity = 1.5;
     const maxFallSpeed = 24;
-    const moveSpeed = 1.2;
-    const maxMoveSpeed = 8;
     const friction = 0.8;
     const airFriction = 0.95;
     const jumpForce = -22;
@@ -94,6 +92,8 @@ class GameState {
 
       // Input handling if not in hitstun
       if (p.state !== 'hitstun') {
+        const moveSpeed = p.inputs.dash ? 2.5 : 0.8;
+
         // Movement
         if (p.inputs.a) {
           p.vx -= moveSpeed;
@@ -133,8 +133,9 @@ class GameState {
       }
       
       if (p.state !== 'hitstun') {
-         if (p.vx > maxMoveSpeed) p.vx = maxMoveSpeed;
-         if (p.vx < -maxMoveSpeed) p.vx = -maxMoveSpeed;
+         const currentMaxSpeed = p.inputs.dash ? 12 : 4.5;
+         if (p.vx > currentMaxSpeed) p.vx = currentMaxSpeed;
+         if (p.vx < -currentMaxSpeed) p.vx = -currentMaxSpeed;
       }
 
       // Apply Gravity
