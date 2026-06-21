@@ -6,9 +6,10 @@ const uiLayer = document.getElementById('ui-layer');
 const charSelectUI = document.getElementById('character-select');
 const gameContainer = document.getElementById('game-container');
 
-// For local testing, we assume the server is running on localhost:3000
-// When deploying, this should point to your server URL.
-const socket = io('http://localhost:3000');
+// For local testing or VPN (Radmin/ZeroTier) or Render.com
+// This automatically connects to the server IP that hosts the Vite frontend, on port 3000.
+// Using io() automatically connects to the host that served the page.
+const socket = io();
 
 let gameState = null;
 let myId = null;

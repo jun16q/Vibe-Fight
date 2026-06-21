@@ -1,0 +1,13 @@
+{
+  "name": "vibe-fight",
+  "version": "1.0.0",
+  "description": "A web-based smash-like fighting game",
+  "main": "server/server.js",
+  "scripts": {
+    "postinstall": "cd server && npm install && cd ../client && npm install",
+    "build": "cd client && npm run build",
+    "start": "node server/server.js"
+  },
+  "author": "",
+  "license": "ISC"
+}

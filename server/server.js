@@ -2,10 +2,14 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
+const path = require('path');
 const { GameState } = require('./gameLogic');
 
 const app = express();
 app.use(cors());
+
+// 提供靜態檔案 (Vue/Vite 編譯後的前端)
+app.use(express.static(path.join(__dirname, '../client/dist')));
 
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -45,7 +49,7 @@ setInterval(() => {
   io.emit('stateUpdate', gameState.getState());
 }, TICK_RATE);
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
 });
