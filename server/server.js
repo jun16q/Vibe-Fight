@@ -14,7 +14,7 @@ console.log('Serving static files from:', distPath);
 app.use(express.static(distPath));
 
 // 捕捉所有未匹配的路由，回傳 index.html (SPA Fallback)
-app.get('*', (req, res) => {
+app.use((req, res) => {
   res.sendFile(path.join(distPath, 'index.html'));
 });
 const server = http.createServer(app);
