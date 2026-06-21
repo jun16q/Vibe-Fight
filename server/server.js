@@ -1,0 +1,50 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const cors = require('cors');
+const { GameState } = require('./gameLogic');
+
+const app = express();
+app.use(cors());
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"]
+  }
+});
+
+const gameState = new GameState();
+
+io.on('connection', (socket) => {
+  console.log('Player connected:', socket.id);
+  
+  // 建立新玩家
+  gameState.addPlayer(socket.id);
+  
+  // 廣播給其他玩家
+  socket.broadcast.emit('playerJoined', socket.id);
+
+  socket.on('input', (inputs) => {
+    gameState.setPlayerInput(socket.id, inputs);
+  });
+
+  socket.on('disconnect', () => {
+    console.log('Player disconnected:', socket.id);
+    gameState.removePlayer(socket.id);
+    io.emit('playerLeft', socket.id);
+  });
+});
+
+// Game Loop: 60 TPS
+const TICK_RATE = 1000 / 60;
+setInterval(() => {
+  gameState.update();
+  io.emit('stateUpdate', gameState.getState());
+}, TICK_RATE);
+
+const PORT = 3000;
+server.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
+});

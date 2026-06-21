@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vibe Fight - Web Brawler</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <div id="game-container">
+      <canvas id="gameCanvas" width="1000" height="700"></canvas>
+      <div id="ui-layer">
+        <!-- Damage percentages will be injected here -->
+      </div>
+    </div>
+    
+    <div id="controls-hint">
+      <strong>Controls:</strong> WASD to move/jump/drop. J: Attack, K: Skill. <br>
+      Combine WASD + K for different skills (Up-K, Side-K, Down-K).
+    </div>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
