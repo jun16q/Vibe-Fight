@@ -36,6 +36,7 @@ class GameState {
       lives: 3,
       facingRight: true,
       isGrounded: false,
+      doubleJumpUsed: false,
       state: 'idle', // idle, hitstun, attacking
       stateTimer: 0,
       inputs: { w: false, a: false, s: false, d: false, j: false, k: false },
@@ -107,15 +108,22 @@ class GameState {
           p.facingRight = true;
         }
         
-        // Jump (Allow Jump Canceling)
-        if (p.inputs.w && p.isGrounded && !p.prevInputs.w) {
-          p.vy = jumpForce;
-          p.isGrounded = false;
-          // Interrupt attack if currently attacking
-          if (p.state === 'attacking') {
-            p.state = 'idle';
-            p.stateTimer = 0;
-            p.activeHitbox = null;
+        // Jump & Double Jump (Allow Jump Canceling)
+        if (p.inputs.w && !p.prevInputs.w) {
+          if (p.isGrounded || !p.doubleJumpUsed) {
+            p.vy = jumpForce;
+            
+            if (!p.isGrounded) {
+              p.doubleJumpUsed = true;
+            }
+            p.isGrounded = false;
+
+            // Interrupt attack if currently attacking
+            if (p.state === 'attacking') {
+              p.state = 'idle';
+              p.stateTimer = 0;
+              p.activeHitbox = null;
+            }
           }
         }
 
@@ -164,6 +172,7 @@ class GameState {
           p.y = plat.y - p.height;
           p.vy = 0;
           p.isGrounded = true;
+          p.doubleJumpUsed = false;
           // Hitstun on ground bounce check (optional)
         }
       }
@@ -331,6 +340,7 @@ class GameState {
     p.state = 'idle';
     p.activeHitbox = null;
     p.stateTimer = 0;
+    p.doubleJumpUsed = false;
   }
 
   getState() {
