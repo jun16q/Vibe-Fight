@@ -55,13 +55,13 @@ class GameState {
 
   update() {
     // Physics constants
-    const gravity = 0.8;
-    const maxFallSpeed = 15;
+    const gravity = 1.5;
+    const maxFallSpeed = 24;
     const moveSpeed = 1.2;
     const maxMoveSpeed = 8;
     const friction = 0.8;
     const airFriction = 0.95;
-    const jumpForce = -15;
+    const jumpForce = -22;
 
     for (let id in this.players) {
       let p = this.players[id];
@@ -104,10 +104,21 @@ class GameState {
           p.facingRight = true;
         }
         
-        // Jump
-        if (p.inputs.w && p.isGrounded && !p.prevInputs.w && p.state !== 'attacking') {
+        // Jump (Allow Jump Canceling)
+        if (p.inputs.w && p.isGrounded && !p.prevInputs.w) {
           p.vy = jumpForce;
           p.isGrounded = false;
+          // Interrupt attack if currently attacking
+          if (p.state === 'attacking') {
+            p.state = 'idle';
+            p.stateTimer = 0;
+            p.activeHitbox = null;
+          }
+        }
+
+        // Fast Fall (S in mid-air)
+        if (p.inputs.s && !p.isGrounded && !p.prevInputs.s && p.state !== 'attacking' && p.vy >= -5) {
+          p.vy = maxFallSpeed;
         }
 
         // Attacks

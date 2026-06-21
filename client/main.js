@@ -77,9 +77,8 @@ function updateUI() {
 }
 
 function render() {
-  // Clear canvas
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'; // slight trail effect
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // Clear canvas without trail effect to prevent visual lag
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   
   if (!gameState) {
     requestAnimationFrame(render);
