@@ -22,7 +22,7 @@ class GameState {
   addPlayer(id, charType) {
     const color = charType === 'mage' ? '#4444ff' : '#ff4444';
     this.playerCount++;
-    
+
     this.players[id] = {
       id: id,
       x: 400 + (Math.random() * 200 - 100),
@@ -70,8 +70,8 @@ class GameState {
       let p = this.players[id];
 
       // Respawn check
-      if (p.x < this.blastZones.minX || p.x > this.blastZones.maxX || 
-          p.y < this.blastZones.minY || p.y > this.blastZones.maxY) {
+      if (p.x < this.blastZones.minX || p.x > this.blastZones.maxX ||
+        p.y < this.blastZones.minY || p.y > this.blastZones.maxY) {
         this.dieAndRespawn(p);
         continue;
       }
@@ -99,21 +99,21 @@ class GameState {
       if (p.state !== 'hitstun') {
         const moveSpeed = p.charType === 'assassin' ? 2.5 : 1.5;
 
-        // Movement
-        if (p.inputs.a) {
+        // Movement (Disabled while attacking so they can't walk during Jab/Dash)
+        if (p.inputs.a && p.state !== 'attacking') {
           p.vx -= moveSpeed;
           p.facingRight = false;
         }
-        if (p.inputs.d) {
+        if (p.inputs.d && p.state !== 'attacking') {
           p.vx += moveSpeed;
           p.facingRight = true;
         }
-        
+
         // Jump & Double Jump (Allow Jump Canceling)
         if (p.inputs.w && !p.prevInputs.w) {
           if (p.isGrounded || !p.doubleJumpUsed) {
             p.vy = jumpForce;
-            
+
             if (!p.isGrounded) {
               p.doubleJumpUsed = true;
             }
@@ -138,16 +138,16 @@ class GameState {
       }
 
       // Apply friction and limits
-      if (p.isGrounded && !p.inputs.a && !p.inputs.d && p.state !== 'hitstun') {
+      if (p.isGrounded && (!p.inputs.a && !p.inputs.d || p.state === 'attacking') && p.state !== 'hitstun') {
         p.vx *= friction;
       } else if (!p.isGrounded && p.state !== 'hitstun') {
         p.vx *= airFriction;
       }
-      
-      if (p.state !== 'hitstun') {
-         const currentMaxSpeed = p.charType === 'assassin' ? 10 : 6;
-         if (p.vx > currentMaxSpeed) p.vx = currentMaxSpeed;
-         if (p.vx < -currentMaxSpeed) p.vx = -currentMaxSpeed;
+
+      if (p.state !== 'hitstun' && p.state !== 'attacking') {
+        const currentMaxSpeed = p.charType === 'assassin' ? 10 : 6;
+        if (p.vx > currentMaxSpeed) p.vx = currentMaxSpeed;
+        if (p.vx < -currentMaxSpeed) p.vx = -currentMaxSpeed;
       }
 
       // Apply Gravity
@@ -167,9 +167,9 @@ class GameState {
         }
 
         // Simple AABB collision for ground
-        if (p.vy >= 0 && 
-            p.x < plat.x + plat.width && p.x + p.width > plat.x &&
-            p.y + p.height >= plat.y && p.y + p.height - p.vy <= plat.y) { // only top collision
+        if (p.vy >= 0 &&
+          p.x < plat.x + plat.width && p.x + p.width > plat.x &&
+          p.y + p.height >= plat.y && p.y + p.height - p.vy <= plat.y) { // only top collision
           p.y = plat.y - p.height;
           p.vy = 0;
           p.isGrounded = true;
@@ -177,7 +177,7 @@ class GameState {
           // Hitstun on ground bounce check (optional)
         }
       }
-      
+
       // Sync prevInputs
       p.prevInputs = { ...p.inputs };
     }
@@ -198,11 +198,11 @@ class GameState {
       for (let id in this.players) {
         if (id === proj.ownerId) continue;
         let target = this.players[id];
-        if (target.state !== 'hitstun' && 
-            proj.x < target.x + target.width && proj.x + proj.width > target.x &&
-            proj.y < target.y + target.height && proj.y + proj.height > target.y) {
-          
-          this.applyHit(target, {facingRight: proj.vx > 0}, proj);
+        if (target.state !== 'hitstun' &&
+          proj.x < target.x + target.width && proj.x + proj.width > target.x &&
+          proj.y < target.y + target.height && proj.y + proj.height > target.y) {
+
+          this.applyHit(target, { facingRight: proj.vx > 0 }, proj);
           this.projectiles.splice(i, 1);
           break;
         }
@@ -251,7 +251,7 @@ class GameState {
       }
     } else if (kPressed) {
       p.state = 'attacking';
-      
+
       if (p.charType === 'mage' && !p.inputs.w && !p.inputs.s) {
         // Mage shoots projectile on neutral K and side K
         p.stateTimer = 25;
@@ -289,17 +289,17 @@ class GameState {
         };
       } else if (p.inputs.a || p.inputs.d) {
         // Side-K: Dash attack
-        p.vx = p.facingRight ? 15 : -15;
-        p.stateTimer = 25;
+        p.vx = p.facingRight ? 50 : -50; // 極速衝刺
+        p.stateTimer = 20;
         p.activeHitbox = {
-          offsetX: p.facingRight ? 30 : -40, // 對稱的左偏移
+          offsetX: p.facingRight ? 20 : -30, // 對稱的左偏移
           offsetY: 0,
           width: 50,
           height: 40,
           damage: 10,
-          baseKnockback: 10,
+          baseKnockback: 12,
           knockbackScaling: 0.2,
-          angle: -Math.PI / 6,
+          angle: -Math.PI / 8, // 水平方向擊退
           duration: 15
         };
       } else if (p.inputs.s) {
@@ -347,11 +347,11 @@ class GameState {
 
       // AABB collision
       if (hbX < target.x + target.width && hbX + hb.width > target.x &&
-          hbY < target.y + target.height && hbY + hb.height > target.y) {
-        
+        hbY < target.y + target.height && hbY + hb.height > target.y) {
+
         // Apply Damage and Knockback
         if (target.state !== 'hitstun') {
-            this.applyHit(target, attacker, hb);
+          this.applyHit(target, attacker, hb);
         }
       }
     }
@@ -359,16 +359,16 @@ class GameState {
 
   applyHit(target, attacker, hitbox) {
     target.damage += hitbox.damage;
-    
+
     // Knockback Formula: base + damage * scaling
     const totalKnockback = hitbox.baseKnockback + (target.damage * hitbox.knockbackScaling);
-    
+
     // Calculate vector based on angle
     // If attacker is facing left, flip horizontal angle if it's a directional attack
     let angle = hitbox.angle;
     if (!attacker.facingRight && Math.abs(hitbox.offsetX) > 0) {
       // Mirror the angle horizontally
-      angle = Math.PI - angle; 
+      angle = Math.PI - angle;
     }
 
     target.vx = Math.cos(angle) * totalKnockback;
