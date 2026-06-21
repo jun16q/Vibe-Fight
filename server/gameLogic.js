@@ -3,7 +3,10 @@ class GameState {
     this.players = {};
     this.projectiles = []; // 如果有投射物
     this.platforms = [
-      { x: 200, y: 500, width: 600, height: 20 } // 主舞台
+      { x: 200, y: 500, width: 600, height: 20, isMainStage: true }, // 主舞台 (Main Stage)
+      { x: 250, y: 380, width: 140, height: 10 }, // 左邊平台 (Left Platform)
+      { x: 610, y: 380, width: 140, height: 10 }, // 右邊平台 (Right Platform)
+      { x: 425, y: 260, width: 150, height: 10 }  // 中上平台 (Top-Middle Platform)
     ];
     this.blastZones = {
       minX: -500,
@@ -149,6 +152,11 @@ class GameState {
       // Platform Collisions
       p.isGrounded = false;
       for (let plat of this.platforms) {
+        // Drop through platforms if pressing S (except main stage)
+        if (p.inputs.s && !plat.isMainStage) {
+          continue;
+        }
+
         // Simple AABB collision for ground
         if (p.vy >= 0 && 
             p.x < plat.x + plat.width && p.x + p.width > plat.x &&
