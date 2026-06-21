@@ -38,8 +38,8 @@ class GameState {
       isGrounded: false,
       state: 'idle', // idle, hitstun, attacking
       stateTimer: 0,
-      inputs: { w: false, a: false, s: false, d: false, j: false, k: false, dash: false },
-      prevInputs: { w: false, a: false, s: false, d: false, j: false, k: false, dash: false },
+      inputs: { w: false, a: false, s: false, d: false, j: false, k: false },
+      prevInputs: { w: false, a: false, s: false, d: false, j: false, k: false },
       lastAttack: 0,
       activeHitbox: null // { offsetX, offsetY, width, height, damage, knockback, duration }
     };
@@ -95,7 +95,7 @@ class GameState {
 
       // Input handling if not in hitstun
       if (p.state !== 'hitstun') {
-        const moveSpeed = p.inputs.dash ? 2.5 : 0.8;
+        const moveSpeed = 2.0; // 加快走路速度
 
         // Movement
         if (p.inputs.a) {
@@ -136,7 +136,7 @@ class GameState {
       }
       
       if (p.state !== 'hitstun') {
-         const currentMaxSpeed = p.inputs.dash ? 12 : 4.5;
+         const currentMaxSpeed = 9; // 調整最高速度
          if (p.vx > currentMaxSpeed) p.vx = currentMaxSpeed;
          if (p.vx < -currentMaxSpeed) p.vx = -currentMaxSpeed;
       }
@@ -180,20 +180,37 @@ class GameState {
     const kPressed = p.inputs.k && !p.prevInputs.k;
 
     if (jPressed) {
-      // Standard Attack (Jab)
       p.state = 'attacking';
-      p.stateTimer = 15;
-      p.activeHitbox = {
-        offsetX: p.facingRight ? 40 : -40,
-        offsetY: 10,
-        width: 40,
-        height: 20,
-        damage: 5,
-        baseKnockback: 5,
-        knockbackScaling: 0.1,
-        angle: -Math.PI / 4, // 45 degrees up
-        duration: 10
-      };
+
+      if (p.inputs.w) {
+        // Up-J (Up Attack)
+        p.stateTimer = 20;
+        p.activeHitbox = {
+          offsetX: 0,
+          offsetY: -40,
+          width: 40,
+          height: 50,
+          damage: 7,
+          baseKnockback: 7,
+          knockbackScaling: 0.15,
+          angle: -Math.PI / 2, // Straight up
+          duration: 12
+        };
+      } else {
+        // Standard Attack (Jab)
+        p.stateTimer = 15;
+        p.activeHitbox = {
+          offsetX: p.facingRight ? 40 : -40,
+          offsetY: 10,
+          width: 40,
+          height: 20,
+          damage: 5,
+          baseKnockback: 5,
+          knockbackScaling: 0.1,
+          angle: -Math.PI / 4, // 45 degrees up
+          duration: 10
+        };
+      }
     } else if (kPressed) {
       p.state = 'attacking';
       

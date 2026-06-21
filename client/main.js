@@ -18,27 +18,13 @@ const inputs = {
   s: false,
   d: false,
   j: false,
-  k: false,
-  dash: false
+  k: false
 };
-
-const lastTap = { a: 0, d: 0 };
-const DOUBLE_TAP_TIME = 250; // ms
 
 // Keyboard listeners
 window.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'j', 'k'].includes(key)) {
-    if (!inputs[key]) {
-      // Key just pressed
-      if (key === 'a' || key === 'd') {
-        const now = Date.now();
-        if (now - lastTap[key] < DOUBLE_TAP_TIME) {
-          inputs.dash = true;
-        }
-        lastTap[key] = now;
-      }
-    }
     inputs[key] = true;
     socket.emit('input', inputs);
   }
@@ -48,10 +34,6 @@ window.addEventListener('keyup', (e) => {
   const key = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'j', 'k'].includes(key)) {
     inputs[key] = false;
-    // Turn off dash if neither A nor D is pressed
-    if (!inputs.a && !inputs.d) {
-      inputs.dash = false;
-    }
     socket.emit('input', inputs);
   }
 });
